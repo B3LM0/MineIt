@@ -1,0 +1,19 @@
+# environnement virtuel (se recrée avec : pip install -r requirements.txt)
+venv/
+.venv/
+
+# fichiers générés par Python
+__pycache__/
+*.pyc
+
+# Streamlit (secrets éventuels)
+.streamlit/secrets.toml
+
+# notebook vide
+file.ipynb
+
+# fichiers système / éditeur
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
