@@ -118,108 +118,6 @@ def calculer_mesures(y_vrai, y_pred, classes, classe_positive=None):
 
 
 # ---------------------------------------------------------------------------
-# Entropie, gain ratio (C4.5) et indice de Gini (CART) (repris du TP3)
-# ---------------------------------------------------------------------------
-def entropie(y):
-    total = len(y)
-    h = 0
-    for c in np.unique(y):
-        p = np.sum(y == c) / total
-        h = h - p * np.log2(p)
-    return h
-
-
-def gain_ratio(x, y, seuil):
-    gauche = y[x <= seuil]
-    droite = y[x > seuil]
-    n = len(y)
-    pg = len(gauche) / n
-    pd_ = len(droite) / n
-    if pg == 0 or pd_ == 0:
-        return 0
-    gain = entropie(y) - (pg * entropie(gauche) + pd_ * entropie(droite))
-    split_info = -(pg * np.log2(pg) + pd_ * np.log2(pd_))
-    return gain / split_info
-
-
-def gini(y):
-    total = len(y)
-    g = 1
-    for c in np.unique(y):
-        p = np.sum(y == c) / total
-        g = g - p ** 2
-    return g
-
-
-def gini_division(x, y, seuil):
-    gauche = y[x <= seuil]
-    droite = y[x > seuil]
-    n = len(y)
-    return len(gauche) / n * gini(gauche) + len(droite) / n * gini(droite)
-
-
-def seuils_candidats(x, max_seuils=100):
-    # seuils candidats = milieu entre deux valeurs consécutives (TP3)
-    valeurs = np.unique(x)
-    seuils = (valeurs[:-1] + valeurs[1:]) / 2
-    # s'il y a trop de valeurs différentes on prend seulement quelques seuils (sinon c'est trop long)
-    if len(seuils) > max_seuils:
-        seuils = np.unique(np.quantile(x, np.linspace(0, 1, max_seuils + 2)[1:-1]))
-    return seuils
-
-
-def tableau_racine(X, y, noms, max_lignes=3000, seed=SEED):
-    # pour chaque attribut : meilleur seuil selon le gain ratio (C4.5) et selon Gini (CART)
-    # c'est le calcul que fait l'arbre pour choisir la division à la racine
-    if len(y) > max_lignes:
-        np.random.seed(seed)
-        choix = np.random.choice(len(y), max_lignes, replace=False)
-        X = X[choix]
-        y = y[choix]
-
-    lignes = []
-    for i in range(len(noms)):
-        x = X[:, i]
-        meilleur_gr = 0
-        seuil_gr = None
-        meilleur_g = 1
-        seuil_g = None
-        for s in seuils_candidats(x):
-            gr = gain_ratio(x, y, s)
-            if gr > meilleur_gr:
-                meilleur_gr = gr
-                seuil_gr = s
-            g = gini_division(x, y, s)
-            if g < meilleur_g:
-                meilleur_g = g
-                seuil_g = s
-        lignes.append({'attribut': noms[i], 'seuil (gain ratio)': seuil_gr, 'gain ratio (C4.5)': meilleur_gr,
-                       'seuil (Gini)': seuil_g, 'Gini après division (CART)': meilleur_g})
-    return pd.DataFrame(lignes)
-
-
-def regles_arbre(modele, noms, noeud=0, niveau=0, max_niveau=6, lignes=None):
-    # affichage de l'arbre sous forme de règles si ... alors ... (repris du TP3)
-    if lignes is None:
-        lignes = []
-    t = modele.tree_
-    decalage = "|   " * niveau
-    if t.children_left[noeud] == -1:   # feuille
-        classe = modele.classes_[np.argmax(t.value[noeud])]
-        lignes.append(decalage + f"--> classe : {classe} ({t.n_node_samples[noeud]} exemples)")
-    elif niveau >= max_niveau:
-        lignes.append(decalage + "...")
-    else:
-        nom = noms[t.feature[noeud]]
-        seuil = t.threshold[noeud]
-        lignes.append(decalage + f"si {nom} <= {seuil:.3f} :")
-        regles_arbre(modele, noms, t.children_left[noeud], niveau + 1, max_niveau, lignes)
-        lignes.append(decalage + f"si {nom} > {seuil:.3f} :")
-        regles_arbre(modele, noms, t.children_right[noeud], niveau + 1, max_niveau, lignes)
-    return lignes
-
-
-# ---------------------------------------------------------------------------
 # Mesures de régression (repris du TP4)
 # ---------------------------------------------------------------------------
 def mesures_regression(y_vrai, y_pred):
@@ -248,17 +146,6 @@ def correlation(x, y):
     if denominateur == 0:
         return 0.0
     return numerateur / denominateur
-
-
-def matrice_correlation(df, colonnes):
-    n = len(colonnes)
-    mat = np.zeros((n, n))
-    for i in range(n):
-        for j in range(n):
-            # on garde seulement les lignes où les deux valeurs existent
-            paire = df[[colonnes[i], colonnes[j]]].dropna()
-            mat[i][j] = correlation(paire.iloc[:, 0], paire.iloc[:, 1])
-    return pd.DataFrame(mat, index=colonnes, columns=colonnes)
 
 
 def droite_moindres_carres(x, y):

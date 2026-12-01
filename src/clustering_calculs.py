@@ -1,6 +1,6 @@
-# Algorithmes de clustering et mesures programmés à la main
-# (K-Means, K-Medoids, DIANA, silhouette, ACP, graphe k-distance, méthode du coude)
-# DBSCAN et AGNES utilisent des fonctions prédéfinies (sklearn et scipy).
+# Outils communs à tous les algorithmes de clustering, programmés à la main :
+# distances, échantillon, silhouette, ACP, méthode du coude, graphe k-distance, pureté.
+# Les algorithmes eux-mêmes sont dans src/algorithmes/ (kmeans.py, kmedoids.py, dbscan.py, agnes.py, diana.py).
 
 import numpy as np
 import pandas as pd
@@ -29,124 +29,6 @@ def echantillon(n, taille_max, seed=SEED):
         return np.arange(n)
     np.random.seed(seed)
     return np.sort(np.random.choice(n, taille_max, replace=False))
-
-
-# ---------------------------------------------------------------------------
-# K-Means
-# ---------------------------------------------------------------------------
-def kmeans(X, k, max_iter=100, nb_essais=5, seed=SEED):
-    # 1. on choisit k points au hasard comme centres
-    # 2. chaque point va dans le cluster du centre le plus proche
-    # 3. chaque centre devient la moyenne des points de son cluster
-    # 4. on recommence 2 et 3 jusqu'à ce que les centres ne bougent plus
-    # On fait plusieurs essais (centres de départ différents) et on garde le meilleur (inertie la plus petite).
-    np.random.seed(seed)
-    n = len(X)
-    meilleur = None
-    for essai in range(nb_essais):
-        centres = X[np.random.choice(n, k, replace=False)].copy()
-        for iteration in range(max_iter):
-            labels = np.argmin(distances_carrees(X, centres), axis=1)
-            nouveaux = centres.copy()
-            for c in range(k):
-                points = X[labels == c]
-                if len(points) > 0:
-                    nouveaux[c] = points.mean(axis=0)
-                else:
-                    nouveaux[c] = X[np.random.randint(n)]   # cluster vide : nouveau centre au hasard
-            if np.allclose(nouveaux, centres):
-                break
-            centres = nouveaux
-        labels = np.argmin(distances_carrees(X, centres), axis=1)
-        # inertie = somme des distances au carré entre chaque point et son centre
-        inertie = distances_carrees(X, centres)[np.arange(n), labels].sum()
-        if meilleur is None or inertie < meilleur['inertie']:
-            meilleur = {'labels': labels, 'centres': centres, 'inertie': inertie, 'iterations': iteration + 1}
-    return meilleur
-
-
-# ---------------------------------------------------------------------------
-# K-Medoids
-# ---------------------------------------------------------------------------
-def kmedoids(D, k, max_iter=100, nb_essais=3, seed=SEED):
-    # comme K-Means mais le centre (médoïde) est un VRAI point du dataset :
-    # celui qui a la plus petite somme des distances aux autres points de son cluster.
-    # Plus robuste aux valeurs aberrantes qu'une moyenne.
-    np.random.seed(seed)
-    n = len(D)
-    meilleur = None
-    for essai in range(nb_essais):
-        medoides = np.random.choice(n, k, replace=False)
-        for iteration in range(max_iter):
-            labels = np.argmin(D[:, medoides], axis=1)
-            nouveaux = medoides.copy()
-            for c in range(k):
-                indices = np.where(labels == c)[0]
-                if len(indices) > 0:
-                    sous_matrice = D[np.ix_(indices, indices)]
-                    nouveaux[c] = indices[np.argmin(sous_matrice.sum(axis=1))]
-            if set(nouveaux) == set(medoides):
-                break
-            medoides = nouveaux
-        labels = np.argmin(D[:, medoides], axis=1)
-        cout = D[np.arange(n), medoides[labels]].sum()   # somme des distances au médoïde
-        if meilleur is None or cout < meilleur['cout']:
-            meilleur = {'labels': labels, 'medoides': medoides, 'cout': cout, 'iterations': iteration + 1}
-    return meilleur
-
-
-# ---------------------------------------------------------------------------
-# DIANA (DIvisive ANAlysis) : hiérarchique descendant
-# ---------------------------------------------------------------------------
-def diana(D, k):
-    # On part d'un seul cluster qui contient tout, puis à chaque étape :
-    # 1. on choisit le cluster qui a le plus grand diamètre (la plus grande distance entre deux de ses points)
-    # 2. le point le plus "isolé" (plus grande distance moyenne aux autres) forme un groupe à part
-    # 3. on déplace vers ce groupe les points plus proches de lui (en moyenne) que du reste
-    # 4. on recommence jusqu'à avoir k clusters
-    n = len(D)
-    clusters = [np.arange(n)]
-    historique = []
-
-    while len(clusters) < k:
-        diametres = [D[np.ix_(c, c)].max() if len(c) > 1 else 0 for c in clusters]
-        j = int(np.argmax(diametres))
-        if diametres[j] == 0:
-            break
-        c = clusters.pop(j)
-        sous = D[np.ix_(c, c)]
-        m = len(c)
-
-        # le point le plus isolé commence le nouveau groupe
-        premier = int(np.argmax(sous.sum(axis=1) / (m - 1)))
-        dans_groupe = np.zeros(m, dtype=bool)
-        dans_groupe[premier] = True
-        somme_groupe = sous[:, premier].copy()            # somme des distances vers le nouveau groupe
-        somme_reste = sous.sum(axis=1) - somme_groupe      # somme des distances vers le reste
-
-        while (~dans_groupe).sum() > 1:
-            nb_groupe = dans_groupe.sum()
-            nb_reste = (~dans_groupe).sum()
-            # pour un point du reste : distance moyenne au reste (sans lui-même) - distance moyenne au groupe
-            difference = somme_reste / (nb_reste - 1) - somme_groupe / nb_groupe
-            difference[dans_groupe] = -np.inf
-            meilleur = int(np.argmax(difference))
-            if difference[meilleur] <= 0:
-                break
-            dans_groupe[meilleur] = True
-            somme_groupe += sous[:, meilleur]
-            somme_reste -= sous[:, meilleur]
-
-        clusters.append(c[dans_groupe])
-        clusters.append(c[~dans_groupe])
-        historique.append({'étape': len(historique) + 1, 'diamètre du cluster divisé': round(float(diametres[j]), 4),
-                           'taille avant': m, 'nouveau groupe': int(dans_groupe.sum()),
-                           'reste': int((~dans_groupe).sum())})
-
-    labels = np.zeros(n, dtype=int)
-    for numero in range(len(clusters)):
-        labels[clusters[numero]] = numero
-    return {'labels': labels, 'historique': pd.DataFrame(historique)}
 
 
 # ---------------------------------------------------------------------------

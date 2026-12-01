@@ -155,19 +155,10 @@ def section_regression(resultats):
                  f"{meilleur['MAE']:.4f}."]
         simple = tableau[tableau['Modèle'] == 'Régression linéaire simple']
         multiple = tableau[tableau['Modèle'] == 'Régression linéaire multiple']
-        mlp = tableau[tableau['Modèle'] == 'MLP (régression)']
         if len(simple) > 0 and len(multiple) > 0:
             texte.append(f"- Multiple ({multiple['R²'].max():.3f}) contre simple ({simple['R²'].max():.3f}) : utiliser "
                          f"plusieurs variables {'apporte' if multiple['R²'].max() > simple['R²'].max() else 'n’apporte pas'} "
                          "de l'information en plus.")
-        if len(multiple) > 0 and len(mlp) > 0:
-            gain = mlp['R²'].max() - multiple['R²'].max()
-            if gain > 0.05:
-                texte.append(f"- Le MLP fait mieux que la régression linéaire (+{gain:.3f} de R²) : la relation entre les "
-                             "variables et la cible n'est **pas linéaire**.")
-            elif gain < -0.05:
-                texte.append("- Le MLP fait moins bien que la régression linéaire : la relation est plutôt linéaire, ou "
-                             "il n'y a pas assez de données pour un réseau de neurones.")
         plus_sur = tableau.loc[tableau['Écart train − test'].idxmax()]
         if plus_sur['Écart train − test'] > 0.15:
             texte.append(f"- ⚠️ {plus_sur['Nom']} montre du **surapprentissage** : R² train {plus_sur['R² train']:.3f} "

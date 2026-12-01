@@ -1,12 +1,11 @@
 # Page 3 : visualisation des données
 
 import numpy as np
-import pandas as pd
 import matplotlib.pyplot as plt
 import streamlit as st
 
 from src import nettoyage as nt
-from src.mesures import matrice_correlation, correlation, droite_moindres_carres
+from src.mesures import correlation, droite_moindres_carres
 from src.etat import a_des_donnees
 
 COULEURS = ['#4C72B0', '#DD8452', '#55A868', '#C44E52', '#8172B3', '#937860', '#DA8BC3', '#8C8C8C', '#CCB974', '#64B5CD']
@@ -118,42 +117,6 @@ def nuage_points(df):
     st.write(f"Corrélation de Pearson r = **{r:.3f}** : relation linéaire **{force}** ({sens}).")
 
 
-def carte_correlation(df):
-    numeriques = nt.colonnes_numeriques(df)
-    if len(numeriques) < 2:
-        st.warning("Il faut au moins deux colonnes numériques.")
-        return
-    colonnes = st.multiselect("Colonnes", numeriques, default=numeriques[:15])
-    if len(colonnes) < 2:
-        return
-
-    mat = matrice_correlation(df, colonnes)
-    n = len(colonnes)
-    taille = max(6, n * 0.6)
-    fig, ax = plt.subplots(figsize=(taille, taille * 0.8))
-    image = ax.imshow(mat.values, cmap='coolwarm', vmin=-1, vmax=1)
-    fig.colorbar(image)
-    ax.set_xticks(range(n), colonnes, rotation=60, ha='right')
-    ax.set_yticks(range(n), colonnes)
-    if n <= 15:
-        for i in range(n):
-            for j in range(n):
-                ax.text(j, i, f"{mat.values[i][j]:.2f}", ha='center', va='center', fontsize=7)
-    ax.set_title("Matrice de corrélation (Pearson)")
-    afficher(fig)
-
-    # paires de variables très corrélées = information redondante
-    paires = []
-    for i in range(n):
-        for j in range(i + 1, n):
-            if abs(mat.values[i][j]) >= 0.8:
-                paires.append((colonnes[i], colonnes[j], round(mat.values[i][j], 3)))
-    if len(paires) > 0:
-        st.warning("Variables très corrélées entre elles (|r| ≥ 0.8) : elles donnent presque la même information "
-                   "(multicolinéarité, gênant surtout pour la régression linéaire).")
-        st.dataframe(pd.DataFrame(paires, columns=['variable 1', 'variable 2', 'r']), hide_index=True)
-
-
 def barres_categories(df):
     candidates = [c for c in df.columns if 1 < df[c].nunique() <= 30]
     if len(candidates) == 0:
@@ -209,7 +172,7 @@ def render():
         return
 
     type_graphique = st.radio("Type de graphique", ['Histogramme', 'Boxplot', 'Nuage de points',
-                                                    'Matrice de corrélation', 'Catégories', 'Distribution des classes'],
+                                                    'Catégories', 'Distribution des classes'],
                               horizontal=True)
     st.divider()
 
@@ -219,8 +182,6 @@ def render():
         boxplot(df)
     elif type_graphique == 'Nuage de points':
         nuage_points(df)
-    elif type_graphique == 'Matrice de corrélation':
-        carte_correlation(df)
     elif type_graphique == 'Catégories':
         barres_categories(df)
     else:

@@ -538,7 +538,7 @@ def onglet_normalisation(df):
     message_statistiques(df)
     st.info("💡 Ne normalisez pas la **variable cible** d'une régression : les erreurs (RMSE, MAE) ne seraient plus "
             "dans l'unité d'origine. Les arbres de décision (C4.5, CART) n'ont pas besoin de normalisation, "
-            "KNN et les réseaux de neurones en ont besoin.")
+            "KNN et le clustering (distances) en ont besoin.")
 
     st.markdown("""
 - **Min-Max** : $x' = \\frac{x - min}{max - min}$, les valeurs sont ramenées entre 0 et 1.

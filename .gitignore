@@ -17,3 +17,7 @@ file.ipynb
 Thumbs.db
 .vscode/
 .idea/
+
+# jeux de données MNIST (trop lourds pour GitHub : dataset.arff fait 128 Mo, limite 100 Mo)
+dataset.arff
+data_5000.arff

@@ -9,14 +9,14 @@ du chargement des données brutes jusqu'à la comparaison des modèles.
 |---|---|
 | 📂 Chargement | CSV, Excel, ARFF (Weka) — séparateur et encodage détectés automatiquement, 7 jeux d'exemple |
 | 🧹 Prétraitement | 11 étapes de nettoyage, avec la séparation train/test au milieu (pas de fuite de données) |
-| 📊 Visualisation | histogramme, boxplot, nuage de points, matrice de corrélation, catégories, classes |
-| 🤖 Classification | KNN, Naïve Bayes (gaussien, multinomial), C4.5, CART, réseau de neurones (MLP) |
-| 📈 Régression | linéaire simple, linéaire multiple, réseau de neurones (MLP) |
+| 📊 Visualisation | histogramme, boxplot, nuage de points, catégories, classes |
+| 🤖 Classification | KNN, Naïve Bayes (gaussien, multinomial), C4.5, CART |
+| 📈 Régression | linéaire simple, linéaire multiple |
 | 🔵 Clustering | K-Means, K-Medoids, DBSCAN, AGNES, DIANA |
 | 🏆 Comparaison | classement des modèles, graphiques et conclusion automatique |
 
-Les modèles viennent de scikit-learn. Tout le reste (séparation train/test, normalisation, mesures, matrice de
-confusion, gain ratio, Gini, R², silhouette, K-Means, K-Medoids, DIANA, ACP...) est programmé à la main.
+Les modèles viennent de scikit-learn. Tout le reste (séparation train/test, normalisation, mesures
+(accuracy, precision, recall, F1), R², silhouette, K-Means, K-Medoids, DIANA, ACP...) est programmé à la main.
 
 ## Lancer l'application
 
@@ -36,14 +36,25 @@ src/chargement.py      import CSV / Excel / ARFF Weka (séparateur et encodage d
 src/nettoyage.py       fonctions de nettoyage (calculs)
 src/pretraitement.py   page de prétraitement (affichage)
 src/visualisation.py   graphiques
-src/classification.py  KNN, Naïve Bayes (gaussien, multinomial), C4.5, CART, MLP
-src/regression.py      régression linéaire simple et multiple, MLP
-src/clustering.py      K-Means, K-Medoids, DBSCAN, AGNES, DIANA (page)
-src/clustering_calculs.py  K-Means, K-Medoids, DIANA, silhouette, ACP, k-distance, coude (programmés à la main)
+src/classification.py  page classification : données, séparation, mesures
+src/regression.py      page régression : données, séparation, MSE / RMSE / MAE / R²
+src/clustering.py      page clustering : normalisation, choix de k (coude + silhouette), profil, ACP, pureté
+src/clustering_calculs.py  outils du clustering programmés à la main : distances, silhouette, ACP, k-distance, coude
+src/algorithmes/       un fichier par algorithme (principe, paramètres, entraînement, affichage)
+  knn.py                         KNN + recherche du meilleur k
+  naive_bayes.py                 Naïve Bayes gaussien et multinomial
+  arbre_decision.py              C4.5 / CART + élagage (ccp_alpha)
+  regression_lineaire_simple.py  droite des moindres carrés
+  regression_lineaire_multiple.py  régression multiple + influence des variables
+  kmeans.py                      K-Means (programmé à la main)
+  kmedoids.py                    K-Medoids (programmé à la main)
+  dbscan.py                      DBSCAN + graphe k-distance
+  agnes.py                       AGNES + dendrogramme
+  diana.py                       DIANA (programmé à la main)
 src/comparaison.py     comparaison de tous les modèles entraînés (tableaux, graphiques, conclusion)
 src/mesures.py         fonctions programmées à la main (reprises des TPs) : séparation, normalisation,
-                       matrice de confusion, accuracy / precision / recall / F1, entropie, gain ratio, Gini,
-                       règles de l'arbre, corrélation, moindres carrés, MSE / RMSE / MAE / R²
+                       matrice de confusion, accuracy / precision / recall / F1,
+                       corrélation, moindres carrés, MSE / RMSE / MAE / R²
 data/                  jeux de données d'exemple
 ```
 
